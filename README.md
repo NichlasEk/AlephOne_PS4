@@ -1,4 +1,39 @@
-# Aleph One
+# Aleph One PS4
+
+Native **PlayStation 4 (OpenOrbis)** port of **Aleph One 1.12b1** — the open-source engine for Bungie’s _Marathon_, _Marathon 2: Durandal_, and _Marathon Infinity_ — verified at a locked **60 FPS** on real PS4 hardware.
+
+![Aleph One PS4 Hero Artwork](docs/screenshots/hero.jpg)
+
+## PlayStation 4 Release
+
+- **[Download latest PS4 PKG (`AlephOne-PS4-1.12b1-runtime.pkg`)](https://github.com/NichlasEk/AlephOne_PS4/releases/latest)**
+- **Piglet-free `sceVideoOut` backend:** Direct triple-buffered 720p software presentation with sub-frame flip coalescing and fast integer scaling (`~1.4 ms` blit, zero `libScePigletv2VSH.so` dependency — runs on real PS4 and `shadPS4`).
+- **Built-in DualShock 4 Scenario Launcher:** Automatically appears when 2 or more scenarios are installed under `/data/alephone/` or `/mnt/usb0/alephone/`.
+- **Native 48 kHz Audio:** Statically linked OpenAL Soft 1.23.1 via `sceAudioOut` + OGG Vorbis / WAV decoding.
+- See **[README-PS4.md](README-PS4.md)** for full build, packaging, data directory, and controller documentation.
+
+### Screenshots
+
+![Aleph One PS4 Scenario Launcher](docs/screenshots/launcher.png)
+
+![Classic Marathon running on PS4](docs/screenshots/marathon-title.png)
+
+<p align="center">
+  <img src="ps4/assets/icon0.png" alt="PS4 Home Screen Icon" width="220" />
+  <img src="ps4/assets/pic1.png" alt="PS4 Home Screen Background" width="520" />
+</p>
+
+### Quick Install (PS4)
+
+1. Install **`AlephOne-PS4-1.12b1-runtime.pkg`** on a homebrew-enabled PS4.
+2. Download the official freeware _Marathon_, _Marathon 2_, and/or _Marathon Infinity_ data archives from the [Aleph One project releases](https://github.com/Aleph-One-Marathon/alephone/releases).
+3. Copy the extracted scenario folders to `/data/alephone/` (internal storage) or `/mnt/usb0/alephone/` (USB), e.g. `/data/alephone/Marathon/`, `/data/alephone/Marathon 2/`, `/data/alephone/Marathon Infinity/`.
+
+*(The public release contains only the GPLv3 open-source engine and default theme — no copyrighted Bungie game data is bundled.)*
+
+---
+
+# Upstream Aleph One
 
 Aleph One is the open source continuation of Bungie™’s _Marathon® 2_ and _Marathon Infinity_ game engines. Aleph One plays _Marathon_, _Marathon 2_, _Marathon Infinity_, and third-party content on a variety of platforms.
 

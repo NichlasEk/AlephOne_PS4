@@ -1,6 +1,19 @@
 # Aleph One PS4
 
-Native PlayStation 4 (OpenOrbis) port of **Aleph One 1.12b1** — the open-source engine for Bungie's *Marathon*, *Marathon 2: Durandal*, and *Marathon Infinity*.
+Native PlayStation 4 (OpenOrbis) port of **Aleph One 1.12b1** — the open-source engine for Bungie's *Marathon*, *Marathon 2: Durandal*, and *Marathon Infinity* — verified at a locked **60 FPS** (`~1.4 ms` blit) on real PS4 hardware.
+
+![Aleph One PS4 Hero Artwork](docs/screenshots/hero.jpg)
+
+## Screenshots
+
+![Aleph One PS4 Scenario Launcher](docs/screenshots/launcher.png)
+
+![Classic Marathon running on PS4](docs/screenshots/marathon-title.png)
+
+<p align="center">
+  <img src="ps4/assets/icon0.png" alt="PS4 Home Screen Icon" width="220" />
+  <img src="ps4/assets/pic1.png" alt="PS4 Home Screen Background" width="520" />
+</p>
 
 ## Current Status
 
