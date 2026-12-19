@@ -4330,10 +4330,19 @@ static void default_graphics_preferences(graphics_preferences_data *preferences)
   memset(&preferences->screen_mode, '\0', sizeof(screen_mode_data));
 	preferences->screen_mode.gamma_level= DEFAULT_GAMMA_LEVEL;
 
+#ifdef __ORBIS__
+	// Fast native 16:9 software render resolution (exact 2x integer scale to 1280x720).
+	preferences->screen_mode.width = 640;
+	preferences->screen_mode.height = 360;
+	preferences->screen_mode.auto_resolution = false;
+	preferences->screen_mode.high_dpi = false;
+	preferences->screen_mode.acceleration = _no_acceleration;
+#else
 	preferences->screen_mode.width = 640;
 	preferences->screen_mode.height = 480;
 	preferences->screen_mode.auto_resolution = true;
 	preferences->screen_mode.high_dpi = true;
+#endif
 	preferences->screen_mode.hud = true;
 	preferences->screen_mode.ui_scale_level = 0;
 	preferences->screen_mode.hud_scale_level = 0;
@@ -4354,7 +4363,11 @@ static void default_graphics_preferences(graphics_preferences_data *preferences)
 
 	preferences->software_alpha_blending = _sw_alpha_off;
 	preferences->software_sdl_driver = _sw_driver_default;
+#ifdef __ORBIS__
+	preferences->fps_target = 60;
+#else
 	preferences->fps_target = 30;
+#endif
 
 	preferences->movie_export_video_quality = 50;
 	preferences->movie_export_audio_quality = 50;

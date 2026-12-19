@@ -133,6 +133,11 @@ static bool get_auto_resolution_size(short *w, short *h, struct screen_mode_data
 static void build_sdl_color_table(const color_table *color_table, SDL_Color *colors);
 static void reallocate_world_pixels(int width, int height);
 static void reallocate_map_pixels(int width, int height);
+#ifdef __ORBIS__
+extern "C" void ps4_sce_clear_pending(void);
+extern "C" void ps4_sce_present_surface(SDL_Surface* src);
+#endif
+
 static void apply_gamma(SDL_Surface *src, SDL_Surface *dst);
 static void update_screen(SDL_Rect &source, SDL_Rect &destination, bool hi_rez, bool every_other_line);
 static void update_fps_display(SDL_Surface *s);
@@ -927,6 +932,9 @@ static void change_screen_mode(int width, int height, int depth, bool nogl, bool
 
 		
 		if (main_surface != NULL) {
+#ifdef __ORBIS__
+			ps4_sce_clear_pending();
+#endif
 			SDL_FreeSurface(main_surface);
 			main_surface = NULL;
 		}
@@ -1088,7 +1096,11 @@ static void change_screen_mode(int width, int height, int depth, bool nogl, bool
 	if (nogl || screen_mode.acceleration == _no_acceleration) {
 		if (!main_render) {
 			main_render = SDL_CreateRenderer(main_screen, -1, 0);
+#ifdef __ORBIS__
+			SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+#else
 			SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
+#endif
 			SDL_RenderSetLogicalSize(main_render, vmode_width, vmode_height);
 			main_texture = SDL_CreateTexture(main_render, pixel_format_32.format, SDL_TEXTUREACCESS_STREAMING, vmode_width, vmode_height);
 		} else if (!main_texture) {
@@ -2314,6 +2326,14 @@ void MainScreenUpdateRect(int x, int y, int w, int h)
 }
 void MainScreenUpdateRects(size_t count, const SDL_Rect *rects)
 {
+#ifdef __ORBIS__
+	(void)count;
+	(void)rects;
+	if (main_surface) {
+		ps4_sce_present_surface(main_surface);
+	}
+	return;
+#endif
 	SDL_UpdateTexture(main_texture, NULL, main_surface->pixels, main_surface->pitch);
 	SDL_RenderClear(main_render);
 	SDL_RenderCopy(main_render, main_texture, NULL, NULL);

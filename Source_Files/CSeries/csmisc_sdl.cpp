@@ -26,11 +26,19 @@
 
 #include "cseries.h"
 
+#ifdef __ORBIS__
+#include <orbis/libkernel.h>
+#endif
+
 #include <chrono>
 #include <thread>
 #include "Logging.h"
 
+#ifdef __ORBIS__
+static const uint64_t ps4_epoch_us = sceKernelGetProcessTime();
+#else
 static const auto epoch = std::chrono::steady_clock::now();
+#endif
 
 /* a knob to play the game in "slow motion" to debug timing sensitive features.
    this is not a preferences option because of the cheating potential, and
@@ -43,8 +51,12 @@ static constexpr int TIME_SKEW = 1;
 
 uint64_t machine_tick_count(void)
 {
+#ifdef __ORBIS__
+	return (sceKernelGetProcessTime() - ps4_epoch_us) / (1000ULL * TIME_SKEW);
+#else
 	const auto now = std::chrono::steady_clock::now();
 	return std::chrono::duration_cast<std::chrono::milliseconds>(now - epoch).count() / TIME_SKEW;
+#endif
 }
 
 /*
@@ -53,7 +65,13 @@ uint64_t machine_tick_count(void)
 
 void sleep_for_machine_ticks(uint32 ticks)
 {
+#ifdef __ORBIS__
+	if (ticks > 0) {
+		sceKernelUsleep(ticks * 1000U * TIME_SKEW);
+	}
+#else
 	std::this_thread::sleep_for(std::chrono::milliseconds(ticks*TIME_SKEW));
+#endif
 }
 
 /*
@@ -62,7 +80,14 @@ void sleep_for_machine_ticks(uint32 ticks)
 
 void sleep_until_machine_tick_count(uint64_t ticks)
 {
+#ifdef __ORBIS__
+	uint64_t now = machine_tick_count();
+	if (ticks > now) {
+		sceKernelUsleep(static_cast<uint32_t>((ticks - now) * 1000ULL * TIME_SKEW));
+	}
+#else
 	std::this_thread::sleep_until(std::chrono::steady_clock::time_point(std::chrono::milliseconds(ticks*TIME_SKEW)));
+#endif
 }
 
 /*

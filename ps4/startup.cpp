@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -170,6 +171,14 @@ extern "C" void alephone_ps4_init(void) {
 __attribute__((constructor(101)))
 static void alephone_ps4_ctor() {
 	alephone_ps4_init();
+}
+
+extern "C" int __real_clock_gettime(clockid_t clock, struct timespec* value);
+
+/* OpenOrbis musl defines CLOCK_MONOTONIC as 1 (Linux), which on the PS4
+ * FreeBSD kernel is CLOCK_VIRTUAL instead of real CLOCK_MONOTONIC (4). */
+extern "C" int __wrap_clock_gettime(clockid_t clock, struct timespec* value) {
+	return __real_clock_gettime(clock == CLOCK_MONOTONIC ? static_cast<clockid_t>(4) : clock, value);
 }
 
 /* shadPS4 stubs access() to return 0 unconditionally, which tricks Aleph One

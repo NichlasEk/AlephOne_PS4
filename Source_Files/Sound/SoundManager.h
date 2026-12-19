@@ -97,7 +97,11 @@ public:
 
 	struct Parameters
 	{
+#ifdef __ORBIS__
+		static const int DEFAULT_RATE = 48000;
+#else
 		static const int DEFAULT_RATE = 44100;
+#endif
 		static const int DEFAULT_SAMPLES = 1024;
 		float volume_db; // db
 		uint16 flags; // dynamic_tracking, etc. 

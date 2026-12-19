@@ -51,6 +51,8 @@ ld.lld -m elf_x86_64 -pie --script="$sdk/link.x" --eh-frame-hdr -z max-page-size
   --wrap=SDL_RenderPresent \
   --wrap=SDL_GetWindowSurface \
   --wrap=SDL_UpdateWindowSurface \
+  --wrap=SDL_PollEvent \
+  --wrap=SDL_PumpEvents \
   --wrap=SDL_EGL_LoadLibrary \
   --wrap=SDL_EGL_UnloadLibrary \
   --wrap=SDL_EGL_CreateSurface \
@@ -58,6 +60,7 @@ ld.lld -m elf_x86_64 -pie --script="$sdk/link.x" --eh-frame-hdr -z max-page-size
   --wrap=SDL_EGL_DestroySurface \
   --wrap=SDL_EGL_DeleteContext \
   --wrap=SDL_EGL_ChooseConfig \
+  --wrap=clock_gettime \
   --wrap=access \
   -L"$pacbrew/lib" -L"$sdk/lib" \
   "$sdk/lib/crt1.o" \
