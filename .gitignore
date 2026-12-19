@@ -8,6 +8,8 @@ Makefile.in
 GNUmakefile
 lib*.a
 *.o
+out/
+dist/
 
 /aclocal.m4
 /AlephOne.spec

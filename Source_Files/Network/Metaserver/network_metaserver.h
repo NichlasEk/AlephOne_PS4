@@ -30,6 +30,7 @@
 #include <exception>
 #include <vector>
 #include <map>
+#include <unordered_map>
 #include <memory> // unique_ptr
 #include <set>
 #include <stdexcept>

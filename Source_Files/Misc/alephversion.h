@@ -46,6 +46,9 @@ ALEPHVERSION.H
 #elif defined (__NetBSD__)
 #define A1_DISPLAY_PLATFORM "NetBSD"
 #define A1_UPDATE_PLATFORM "source"
+#elif defined (__ORBIS__)
+#define A1_DISPLAY_PLATFORM "PlayStation 4"
+#define A1_UPDATE_PLATFORM "source"
 #elif defined (__OpenBSD__)
 #define A1_DISPLAY_PLATFORM "OpenBSD"
 #define A1_UPDATE_PLATFORM "source"

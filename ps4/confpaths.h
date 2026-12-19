@@ -1,0 +1,4 @@
+#ifndef ALEPHONE_PS4_CONFPATHS_H
+#define ALEPHONE_PS4_CONFPATHS_H
+#define PKGDATADIR "/app0/data"
+#endif

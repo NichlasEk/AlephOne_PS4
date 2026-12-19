@@ -26,6 +26,7 @@
 
 #include "Logging.h"
 #include "cseries.h"
+#include <unordered_map>
 #include "shell.h"
 #include <thread>
 #include <mutex>
