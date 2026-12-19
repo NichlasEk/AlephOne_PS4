@@ -58,27 +58,83 @@ static bool has_scenario_data(const char* dir) {
 	return false;
 }
 
-extern "C" const char* alephone_ps4_find_data_dir(void) {
-	static const char* candidates[] = {
-		"/data/alephone/Marathon",
-		"/data/alephone/Marathon 2",
-		"/data/alephone/Marathon Infinity",
-		"/data/alephone/data",
-		"/data/alephone",
-		"/mnt/usb0/alephone/Marathon",
-		"/mnt/usb0/alephone/Marathon 2",
-		"/mnt/usb0/alephone/Marathon Infinity",
-		"/mnt/usb0/alephone/data",
-		"/mnt/usb0/alephone",
-		"/app0/data",
+extern "C" int ps4_launcher_choose_scenario(const char* const* names,
+                                            const char* const* sources,
+                                            int count);
+
+struct ScenarioEntry {
+	std::string name;
+	std::string path;
+	std::string source;
+};
+
+static std::vector<ScenarioEntry> discover_scenarios() {
+	struct BaseRoot {
+		const char* path;
+		const char* label;
+	};
+	static const BaseRoot roots[] = {
+		{"/data/alephone", "INTERNAL"},
+		{"/mnt/usb0/alephone", "USB"},
+		{nullptr, nullptr}
+	};
+	static const char* known[] = {
+		"Marathon",
+		"Marathon 2",
+		"Marathon Infinity",
+		"data",
 		nullptr
 	};
-	for (int i = 0; candidates[i]; ++i) {
-		if (has_scenario_data(candidates[i])) {
-			return candidates[i];
+
+	std::vector<ScenarioEntry> out;
+	auto already_have = [&](const std::string& name) {
+		for (const auto& e : out) {
+			if (e.name == name) return true;
+		}
+		return false;
+	};
+
+	for (int r = 0; roots[r].path; ++r) {
+		for (int k = 0; known[k]; ++k) {
+			std::string full = std::string(roots[r].path) + "/" + known[k];
+			if (has_scenario_data(full.c_str()) && !already_have(known[k])) {
+				out.push_back({known[k], full, roots[r].label});
+			}
+		}
+		if (out.empty() && has_scenario_data(roots[r].path)) {
+			out.push_back({"Marathon", roots[r].path, roots[r].label});
 		}
 	}
-	return "/app0/data";
+	return out;
+}
+
+extern "C" const char* alephone_ps4_find_data_dir(void) {
+	static std::string chosen;
+	if (!chosen.empty()) return chosen.c_str();
+
+	auto scenarios = discover_scenarios();
+	if (scenarios.size() >= 2) {
+		std::vector<const char*> names;
+		std::vector<const char*> sources;
+		names.reserve(scenarios.size());
+		sources.reserve(scenarios.size());
+		for (const auto& s : scenarios) {
+			names.push_back(s.name.c_str());
+			sources.push_back(s.source.c_str());
+		}
+		int idx = ps4_launcher_choose_scenario(names.data(), sources.data(),
+		                                       static_cast<int>(scenarios.size()));
+		if (idx < 0 || idx >= static_cast<int>(scenarios.size())) idx = 0;
+		chosen = scenarios[idx].path;
+		log_line((std::string("Launcher selected: ") + scenarios[idx].name + " -> " + chosen).c_str());
+		return chosen.c_str();
+	}
+	if (scenarios.size() == 1) {
+		chosen = scenarios[0].path;
+		return chosen.c_str();
+	}
+	chosen = "/app0/data";
+	return chosen.c_str();
 }
 
 extern "C" void alephone_ps4_init(void) {
@@ -102,8 +158,7 @@ extern "C" void alephone_ps4_init(void) {
 	sceUserServiceInitialize(&params);
 
 	log_line("=== Aleph One PS4 startup ===");
-	const char* data_dir = alephone_ps4_find_data_dir();
-	log_line((std::string("Detected data dir: ") + data_dir).c_str());
+	// Launcher runs lazily on first alephone_ps4_find_data_dir() call inside main().
 
 	// Hint SDL2 to use dummy video driver (our ps4_video_sce.c presents via sceVideoOut
 	// without requiring Piglet) and software rendering.

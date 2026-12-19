@@ -114,6 +114,7 @@ def collect_sources():
 
     sources.extend([
         ROOT / "ps4" / "startup.cpp",
+        ROOT / "ps4" / "launcher.cpp",
         ROOT / "ps4" / "SndfileDecoder_ps4.cpp",
         ROOT / "ps4" / "network_stubs.cpp",
         ROOT / "ps4" / "ps4_video_sce.c",

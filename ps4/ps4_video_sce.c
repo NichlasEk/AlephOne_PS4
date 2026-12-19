@@ -222,6 +222,25 @@ static void ps4_present_surface(SDL_Surface* src) {
 	g_cur_buf = (g_cur_buf + 1) % PS4_BUFFER_COUNT;
 }
 
+/* Direct ARGB8888 1280x720 present helper for the startup scenario launcher. */
+int ps4_sce_video_present_argb(const uint32_t* pixels, int w, int h) {
+	if (!pixels || w != PS4_SCREEN_W || h != PS4_SCREEN_H) return -1;
+	if (ps4_sce_video_init() != 0) return -1;
+
+	uint32_t* dst = g_buffers[g_cur_buf];
+	memcpy(dst, pixels, (size_t)PS4_SCREEN_W * PS4_SCREEN_H * 4);
+
+	if (g_flip_arg >= PS4_BUFFER_COUNT - 1) {
+		OrbisKernelEvent ev;
+		int num = 0;
+		sceKernelWaitEqueue(g_flip_queue, &ev, 1, &num, NULL);
+	}
+	int64_t flip_id = ++g_flip_arg;
+	sceVideoOutSubmitFlip(g_video_handle, g_cur_buf, ORBIS_VIDEO_OUT_FLIP_VSYNC, flip_id);
+	g_cur_buf = (g_cur_buf + 1) % PS4_BUFFER_COUNT;
+	return 0;
+}
+
 static SDL_Surface* ensure_sw_surface(void) {
 	if (!g_sw_surface) {
 		g_sw_surface = SDL_CreateRGBSurfaceWithFormat(
