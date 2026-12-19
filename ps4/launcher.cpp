@@ -224,39 +224,63 @@ extern "C" int ps4_launcher_choose_scenario(const char* const* names,
 
 	int selected = 0;
 	uint32_t prev_buttons = 0;
+	bool prev_valid = false;
 	bool stick_held = false;
+	bool waiting_for_release = true;
+	int warmup_frames = 30; // ~0.5s grace period after launching from PS4 XMB
 
 	while (true) {
 		render_launcher(fb.data(), names, sources, count, selected);
 		ps4_sce_video_present_argb(fb.data(), W, H);
 
-		if (pad >= 0) {
-			OrbisPadData data{};
-			if (scePadReadState(pad, &data) >= 0) {
-				uint32_t buttons = data.buttons;
-				uint32_t pressed = buttons & ~prev_buttons;
-				prev_buttons = buttons;
-
-				int ly = static_cast<int>(data.leftStick.y) - 128;
-				bool stick_up = (ly < -60);
-				bool stick_down = (ly > 60);
-
-				if ((pressed & ORBIS_PAD_BUTTON_UP) || (stick_up && !stick_held)) {
-					selected = (selected - 1 + count) % count;
-					stick_held = true;
-				} else if ((pressed & ORBIS_PAD_BUTTON_DOWN) || (stick_down && !stick_held)) {
-					selected = (selected + 1) % count;
-					stick_held = true;
-				} else if (!stick_up && !stick_down) {
-					stick_held = false;
-				}
-
-				if (pressed & (ORBIS_PAD_BUTTON_CROSS | ORBIS_PAD_BUTTON_OPTIONS)) {
-					break;
-				}
+		if (pad < 0) {
+			if (user_id == ORBIS_USER_SERVICE_USER_ID_INVALID) {
+				sceUserServiceGetInitialUser(&user_id);
 			}
-		} else {
-			break;
+			pad = scePadOpen(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0, nullptr);
+			continue;
+		}
+
+		OrbisPadData data{};
+		if (scePadReadState(pad, &data) >= 0) {
+			uint32_t buttons = data.buttons;
+			if (!prev_valid) {
+				prev_buttons = buttons;
+				prev_valid = true;
+			}
+			uint32_t pressed = buttons & ~prev_buttons;
+			prev_buttons = buttons;
+
+			if (warmup_frames > 0) {
+				--warmup_frames;
+				continue;
+			}
+
+			bool confirm_held = (buttons & (ORBIS_PAD_BUTTON_CROSS | ORBIS_PAD_BUTTON_OPTIONS)) != 0;
+			if (waiting_for_release) {
+				if (!confirm_held) {
+					waiting_for_release = false;
+				}
+				continue;
+			}
+
+			int ly = static_cast<int>(data.leftStick.y) - 128;
+			bool stick_up = (ly < -60);
+			bool stick_down = (ly > 60);
+
+			if ((pressed & ORBIS_PAD_BUTTON_UP) || (stick_up && !stick_held)) {
+				selected = (selected - 1 + count) % count;
+				stick_held = true;
+			} else if ((pressed & ORBIS_PAD_BUTTON_DOWN) || (stick_down && !stick_held)) {
+				selected = (selected + 1) % count;
+				stick_held = true;
+			} else if (!stick_up && !stick_down) {
+				stick_held = false;
+			}
+
+			if (pressed & (ORBIS_PAD_BUTTON_CROSS | ORBIS_PAD_BUTTON_OPTIONS)) {
+				break;
+			}
 		}
 	}
 
