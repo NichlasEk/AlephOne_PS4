@@ -246,10 +246,14 @@ extern "C" int ps4_launcher_choose_scenario(const char* const* names,
 		user_id = 0;
 	}
 	int pad = scePadOpen(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0, nullptr);
-	char dbg[160];
+	bool opened_by_us = (pad >= 0);
+	if (pad == static_cast<int>(0x80920004) /* SCE_PAD_ERROR_ALREADY_OPENED */) {
+		pad = scePadGetHandle(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0);
+	}
+	char dbg[192];
 	std::snprintf(dbg, sizeof(dbg),
-	              "Launcher: padInit=0x%x uidRc=0x%x uid=%d pad=%d",
-	              pad_init_rc, uid_rc, static_cast<int>(user_id), pad);
+	              "Launcher: padInit=0x%x uidRc=0x%x uid=%d pad=%d owned=%d",
+	              pad_init_rc, uid_rc, static_cast<int>(user_id), pad, opened_by_us ? 1 : 0);
 	launcher_log(dbg);
 
 	int selected = 0;
@@ -277,7 +281,12 @@ extern "C" int ps4_launcher_choose_scenario(const char* const* names,
 				user_id = 0;
 			}
 			pad = scePadOpen(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0, nullptr);
-			std::snprintf(dbg, sizeof(dbg), "Launcher retry: uid=%d pad=%d", static_cast<int>(user_id), pad);
+			opened_by_us = (pad >= 0);
+			if (pad == static_cast<int>(0x80920004) /* SCE_PAD_ERROR_ALREADY_OPENED */) {
+				pad = scePadGetHandle(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0);
+			}
+			std::snprintf(dbg, sizeof(dbg), "Launcher retry: uid=%d pad=%d owned=%d",
+			              static_cast<int>(user_id), pad, opened_by_us ? 1 : 0);
 			launcher_log(dbg);
 			continue;
 		}
@@ -325,7 +334,7 @@ extern "C" int ps4_launcher_choose_scenario(const char* const* names,
 		}
 	}
 
-	if (pad >= 0) {
+	if (opened_by_us && pad >= 0) {
 		scePadClose(pad);
 	}
 	return selected;
