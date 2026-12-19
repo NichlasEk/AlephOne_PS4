@@ -16,10 +16,22 @@
 #include <vector>
 
 #include <orbis/Pad.h>
+#include <orbis/Sysmodule.h>
 #include <orbis/UserService.h>
 #include <orbis/libkernel.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 extern "C" int ps4_sce_video_present_argb(const uint32_t* pixels, int w, int h);
+
+static void launcher_log(const char* msg) {
+	int fd = ::open("/data/alephone/alephone_ps4.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+	if (fd >= 0) {
+		::write(fd, msg, std::strlen(msg));
+		::write(fd, "\n", 1);
+		::close(fd);
+	}
+}
 
 namespace {
 
@@ -217,27 +229,56 @@ extern "C" int ps4_launcher_choose_scenario(const char* const* names,
 
 	std::vector<uint32_t> fb(static_cast<size_t>(W) * H, 0xFF0B121Au);
 
-	scePadInit();
+	// Load internal system modules BEFORE calling sceUserService / scePad
+	// (SDL2 has not initialized yet when the launcher runs).
+	sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_USER_SERVICE);
+	sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_PAD);
+	sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_SYSTEM_SERVICE);
+
+	OrbisUserServiceInitializeParams us_params{};
+	us_params.priority = ORBIS_KERNEL_PRIO_FIFO_NORMAL;
+	sceUserServiceInitialize(&us_params);
+
+	int pad_init_rc = scePadInit();
 	OrbisUserServiceUserId user_id = ORBIS_USER_SERVICE_USER_ID_INVALID;
-	sceUserServiceGetInitialUser(&user_id);
+	int uid_rc = sceUserServiceGetInitialUser(&user_id);
+	if (uid_rc < 0 || user_id == ORBIS_USER_SERVICE_USER_ID_INVALID) {
+		user_id = 0;
+	}
 	int pad = scePadOpen(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0, nullptr);
+	char dbg[160];
+	std::snprintf(dbg, sizeof(dbg),
+	              "Launcher: padInit=0x%x uidRc=0x%x uid=%d pad=%d",
+	              pad_init_rc, uid_rc, static_cast<int>(user_id), pad);
+	launcher_log(dbg);
 
 	int selected = 0;
 	uint32_t prev_buttons = 0;
 	bool prev_valid = false;
 	bool stick_held = false;
 	bool waiting_for_release = true;
-	int warmup_frames = 30; // ~0.5s grace period after launching from PS4 XMB
+	int warmup_frames = 20; // ~0.33s grace period after launching from PS4 XMB
+	int retry_cooldown = 0;
 
 	while (true) {
 		render_launcher(fb.data(), names, sources, count, selected);
 		ps4_sce_video_present_argb(fb.data(), W, H);
 
 		if (pad < 0) {
-			if (user_id == ORBIS_USER_SERVICE_USER_ID_INVALID) {
-				sceUserServiceGetInitialUser(&user_id);
+			if (retry_cooldown > 0) {
+				--retry_cooldown;
+				continue;
+			}
+			retry_cooldown = 15;
+			OrbisUserServiceUserId try_uid = ORBIS_USER_SERVICE_USER_ID_INVALID;
+			if (sceUserServiceGetInitialUser(&try_uid) >= 0 && try_uid != ORBIS_USER_SERVICE_USER_ID_INVALID) {
+				user_id = try_uid;
+			} else {
+				user_id = 0;
 			}
 			pad = scePadOpen(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0, nullptr);
+			std::snprintf(dbg, sizeof(dbg), "Launcher retry: uid=%d pad=%d", static_cast<int>(user_id), pad);
+			launcher_log(dbg);
 			continue;
 		}
 
